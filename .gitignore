@@ -1,0 +1,10 @@
+.DS_Store
+.metadata/
+.kilo/
+.vscode/
+.project
+**/target/
+*.log
+.env
+.env.*
+!.env.example

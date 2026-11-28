@@ -95,5 +95,4 @@ done
 
 ## Repository
 
-https://github.com/Dhanush-123456/FSAD-End-sem-lab-exam
-# Bidding-auction-and-clearance
+https://github.com/Dhanush-123456/Bidding-auction-and-clearance
