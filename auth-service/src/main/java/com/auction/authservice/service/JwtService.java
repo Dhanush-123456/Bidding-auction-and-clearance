@@ -35,7 +35,7 @@ public class JwtService {
                                         + 3600000
                         )
                 )
-                .signWith(key)
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
 

@@ -64,6 +64,65 @@ cd clearance-service && bash ./mvnw spring-boot:run
 ```
 
 Open Eureka at `http://localhost:8761` and the gateway health at `http://localhost:8000/actuator/health`.
+Set the same `JWT_SECRET` in every service terminal. You can generate the value once
+with `openssl rand -base64 48`; do not generate a different value for each service.
+
+### JWT and API workflow (Postman)
+
+All REST calls can go through `http://localhost:8000`. Register and log in without
+a token:
+
+1. `POST /api/auth/signup`
+
+```json
+{
+  "username": "review-seller",
+  "email": "seller@example.com",
+  "password": "ReviewPass123",
+  "role": "SELLER"
+}
+```
+
+2. `POST /api/auth/login` with the same username/password. Copy the `token` from
+the response.
+3. For every subsequent request, add `Authorization: Bearer <token>` in Postman
+under **Authorization → Bearer Token**.
+4. `POST /api/auctions` with a valid end time and seller ID:
+
+```json
+{
+  "productName": "Review item",
+  "description": "Auction used for the review demo",
+  "startingPrice": 100.0,
+  "endTime": "2030-12-31T23:59:59",
+  "sellerId": 1
+}
+```
+
+5. Use the returned auction ID with `GET /api/auctions/{id}`, `PUT
+   /api/auctions/{id}`, and `DELETE /api/auctions/{id}` to show CRUD behavior.
+   The same token is required for auction, bid, and clearance APIs.
+
+The bidding WebSocket is available directly at `ws://localhost:8003/ws`. Include
+the same token in the STOMP `CONNECT` native header
+`Authorization: Bearer <token>`, subscribe to `/topic/bids`, and send bids to
+`/app/bid`. REST APIs are routed through the Gateway; the WebSocket endpoint is
+currently exposed by the Bidding Service itself.
+
+### Demonstrate Eureka load balancing
+
+Start a second Auction Service instance in another terminal. Use the same
+database, `JWT_SECRET`, and Eureka server, but a different local port:
+
+```bash
+SERVER_PORT=8005 JWT_SECRET='<same-secret>' ./mvnw spring-boot:run
+```
+
+Run this from `auction-service/`. Both instances register as `auction-service`.
+In Eureka at `http://localhost:8761`, confirm two `AUCTION-SERVICE` instances,
+then send repeated authenticated requests to `GET /api/auctions` through
+`http://localhost:8000`. The Gateway's `lb://AUCTION-SERVICE` route selects a
+healthy registered instance.
 
 ## Core APIs
 
@@ -85,7 +144,7 @@ STOMP WebSocket endpoint: `ws://localhost:8003/ws`; subscription: `/topic/bids`;
 
 ## Tests
 
-Run tests in each module:
+Run tests in each module (uses H2 test databases; PostgreSQL is not required):
 
 ```bash
 for module in eureka-server api-gateway auth-service auction-service bidding-service clearance-service; do

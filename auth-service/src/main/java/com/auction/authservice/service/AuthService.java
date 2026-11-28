@@ -52,7 +52,7 @@ public class AuthService {
         user.setRole(
                 request.getRole() == null
                         ? "BUYER"
-                        : request.getRole()
+                        : request.getRole().toUpperCase(java.util.Locale.ROOT)
         );
 
         userRepository.save(user);

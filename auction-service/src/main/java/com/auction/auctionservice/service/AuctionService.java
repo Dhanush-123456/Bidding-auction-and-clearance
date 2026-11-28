@@ -3,7 +3,9 @@ package com.auction.auctionservice.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.auction.auctionservice.dto.AuctionRequest;
 import com.auction.auctionservice.entity.Auction;
@@ -19,6 +21,10 @@ public class AuctionService {
     }
 
     public Auction createAuction(AuctionRequest request) {
+        LocalDateTime startTime = request.getStartTime() == null
+                ? LocalDateTime.now()
+                : request.getStartTime();
+        validateAuctionWindow(startTime, request.getEndTime());
 
         Auction auction = new Auction();
 
@@ -29,10 +35,7 @@ public class AuctionService {
         auction.setEndTime(request.getEndTime());
         auction.setSellerId(request.getSellerId());
 
-        if (auction.getStartTime() == null) {
-            auction.setStartTime(LocalDateTime.now());
-        }
-
+        auction.setStartTime(startTime);
         auction.setStatus("ACTIVE");
 
         return auctionRepository.save(auction);
@@ -43,7 +46,9 @@ public class AuctionService {
     }
 
     public Auction getAuctionById(Long id) {
-        return auctionRepository.findById(id).orElse(null);
+        return auctionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Auction not found"));
     }
 
     public List<Auction> getActiveAuctions() {
@@ -52,16 +57,16 @@ public class AuctionService {
 
     public Auction updateAuction(Long id, AuctionRequest request) {
 
-        Auction auction = auctionRepository.findById(id).orElse(null);
-
-        if (auction == null) {
-            return null;
-        }
+        Auction auction = getAuctionById(id);
+        LocalDateTime startTime = request.getStartTime() == null
+                ? auction.getStartTime()
+                : request.getStartTime();
+        validateAuctionWindow(startTime, request.getEndTime());
 
         auction.setProductName(request.getProductName());
         auction.setDescription(request.getDescription());
         auction.setStartingPrice(request.getStartingPrice());
-        auction.setStartTime(request.getStartTime());
+        auction.setStartTime(startTime);
         auction.setEndTime(request.getEndTime());
         auction.setSellerId(request.getSellerId());
 
@@ -76,5 +81,13 @@ public class AuctionService {
 
         auctionRepository.deleteById(id);
         return true;
+    }
+
+    private void validateAuctionWindow(LocalDateTime startTime, LocalDateTime endTime) {
+        if (endTime == null || !endTime.isAfter(startTime)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Auction end time must be after its start time");
+        }
     }
 }

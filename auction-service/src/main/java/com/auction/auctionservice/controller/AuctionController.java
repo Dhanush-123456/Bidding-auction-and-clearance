@@ -1,7 +1,9 @@
 package com.auction.auctionservice.controller;
 
 import java.util.List;
+import java.net.URI;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,11 +30,11 @@ public class AuctionController {
 
     @PostMapping
     public ResponseEntity<Auction> createAuction(
-            @RequestBody AuctionRequest request) {
+            @Valid @RequestBody AuctionRequest request) {
 
-        return ResponseEntity.ok(
-                auctionService.createAuction(request)
-        );
+        Auction auction = auctionService.createAuction(request);
+        return ResponseEntity.created(URI.create("/api/auctions/" + auction.getId()))
+                .body(auction);
     }
 
     @GetMapping
@@ -47,13 +49,7 @@ public class AuctionController {
     public ResponseEntity<Auction> getAuctionById(
             @PathVariable Long id) {
 
-        Auction auction = auctionService.getAuctionById(id);
-
-        if (auction == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(auction);
+        return ResponseEntity.ok(auctionService.getAuctionById(id));
     }
 
     @GetMapping("/active")
@@ -67,15 +63,9 @@ public class AuctionController {
     @PutMapping("/{id}")
     public ResponseEntity<Auction> updateAuction(
             @PathVariable Long id,
-            @RequestBody AuctionRequest request) {
+            @Valid @RequestBody AuctionRequest request) {
 
-        Auction auction = auctionService.updateAuction(id, request);
-
-        if (auction == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(auction);
+        return ResponseEntity.ok(auctionService.updateAuction(id, request));
     }
 
     @DeleteMapping("/{id}")

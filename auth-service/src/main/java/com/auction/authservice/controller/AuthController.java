@@ -6,6 +6,7 @@ import com.auction.authservice.service.AuthService;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.Map;
 
@@ -21,7 +22,7 @@ public class AuthController {
 
     @PostMapping("/signup")
     public ResponseEntity<?> signup(
-            @RequestBody SignupRequest request) {
+            @Valid @RequestBody SignupRequest request) {
 
         return ResponseEntity.ok(
                 Map.of(
